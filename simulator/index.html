@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IoT Weather Station — Interactive Simulator</title>
+<style>
+  :root {
+    --bg: #0b1220;
+    --card: #151f32;
+    --border: #26354d;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --temp: #fb923c;
+    --hum: #38bdf8;
+    --light: #facc15;
+    --rain: #60a5fa;
+    --ok: #22c55e;
+    --amber: #f59e0b;
+    --danger: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at top, #172a45 0%, var(--bg) 55%);
+    color: var(--text); min-height: 100vh; padding: 18px 14px 40px;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 16px;
+  }
+  h1 { font-size: 1.45rem; letter-spacing: -0.02em; }
+  .sub { font-size: 0.84rem; color: var(--muted); margin-top: 2px; }
+  .header-right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px; font-size: 0.78rem; font-weight: 600;
+    padding: 6px 12px; border-radius: 999px;
+    background: rgba(56,189,248,0.14); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.35);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--hum); }
+  .sim-panel {
+    background: rgba(245,158,11,0.11); border: 1px solid rgba(245,158,11,0.4);
+    border-radius: 14px; padding: 14px 16px; margin-bottom: 14px;
+  }
+  .sim-panel h2 { font-size: 0.92rem; color: #fcd34d; margin-bottom: 8px; }
+  .sim-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+  .sim-ctrl label { display: flex; justify-content: space-between; font-size: 0.78rem; color: #e2e8f0; margin-bottom: 4px; }
+  .sim-ctrl input[type=range] { width: 100%; accent-color: var(--amber); }
+  .alert-banner {
+    display: none; align-items: center; justify-content: space-between; gap: 10px;
+    background: rgba(239,68,68,0.18); border: 1px solid rgba(239,68,68,0.55);
+    color: #fecaca; padding: 12px 16px; border-radius: 12px; margin-bottom: 14px;
+    font-size: 0.88rem; font-weight: 600;
+  }
+  .alert-banner.show { display: flex; flex-wrap: wrap; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 12px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 15px; padding: 16px; box-shadow: 0 8px 22px rgba(0,0,0,0.28);
+  }
+  .metric-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .metric-val { font-size: 2rem; font-weight: 700; margin: 6px 0 4px; }
+  .metric-sub { font-size: 0.78rem; color: var(--muted); }
+  .bar { height: 7px; background: #0b1220; border-radius: 999px; overflow: hidden; margin-top: 8px; }
+  .bar > div { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+  .section { margin-top: 14px; }
+  .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-top: 14px; }
+  .chart-title { display: flex; justify-content: space-between; font-size: 0.86rem; font-weight: 600; margin-bottom: 8px; }
+  svg.spark { width: 100%; height: 110px; background: #0b1220; border-radius: 10px; border: 1px solid var(--border); }
+  .cfg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
+  label.fld { display: block; font-size: 0.76rem; color: var(--muted); margin-bottom: 4px; }
+  input[type=number] {
+    width: 100%; padding: 8px; border-radius: 8px; border: 1px solid var(--border);
+    background: #0b1220; color: var(--text); font-size: 0.9rem;
+  }
+  .checks { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; font-size: 0.82rem; color: var(--muted); }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .btn {
+    border: none; border-radius: 9px; padding: 7px 12px; cursor: pointer;
+    font-size: 0.8rem; font-weight: 600; color: #fff; background: #334155;
+  }
+  .btn-accent { background: var(--hum); color: #082f49; }
+  .btn-danger { background: var(--danger); }
+  .api-box {
+    background: #0b1220; border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem;
+    color: #93c5fd; overflow-x: auto; margin-top: 8px; white-space: pre-wrap;
+  }
+  footer { text-align: center; color: var(--muted); font-size: 0.76rem; margin-top: 18px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>IoT Weather Station</h1>
+      <p class="sub" id="condLine">Interactive Browser Simulator &bull; Mirrors ESP32 Firmware &amp; REST API</p>
+    </div>
+    <div class="header-right">
+      <button class="btn" id="unitBtn" onclick="toggleUnit()">Switch to &deg;F</button>
+      <div class="pill"><span class="dot"></span><span>Virtual ESP32 Ready</span></div>
+    </div>
+  </header>
+
+  <section class="sim-panel">
+    <h2>Simulated Sensors (DHT22 &bull; LDR GPIO 34 &bull; Rain GPIO 35)</h2>
+    <div class="sim-grid">
+      <div class="sim-ctrl">
+        <label><span>Temperature</span><span id="simTLbl">27.5 &deg;C</span></label>
+        <input type="range" id="simT" min="-5" max="50" step="0.5" value="27.5" oninput="onSimInput()">
+      </div>
+      <div class="sim-ctrl">
+        <label><span>Humidity</span><span id="simHLbl">62%</span></label>
+        <input type="range" id="simH" min="10" max="100" step="1" value="62" oninput="onSimInput()">
+      </div>
+      <div class="sim-ctrl">
+        <label><span>LDR Raw (Wokwi: high=dark)</span><span id="simLLbl">900</span></label>
+        <input type="range" id="simL" min="0" max="4095" step="25" value="900" oninput="onSimInput()">
+      </div>
+      <div class="sim-ctrl">
+        <label><span>Rain ADC</span><span id="simRLbl">120</span></label>
+        <input type="range" id="simR" min="0" max="4095" step="25" value="120" oninput="onSimInput()">
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn" onclick="applyPreset(26, 52, 500, 80)">Sunny Day</button>
+      <button class="btn" onclick="applyPreset(38.5, 76, 250, 0)">Heatwave Alert</button>
+      <button class="btn" onclick="applyPreset(22, 92, 3100, 3200)">Stormy Rain</button>
+      <button class="btn" onclick="applyPreset(13, 65, 3800, 0)">Cool Night</button>
+    </div>
+  </section>
+
+  <div class="alert-banner" id="alertBanner">
+    <span id="alertText">Weather alert active</span>
+    <button class="btn btn-danger" onclick="toggleMute()" id="muteBtn">Mute Buzzer</button>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="metric-label">Temperature</div>
+      <div class="metric-val" style="color:var(--temp)" id="tempVal">--</div>
+      <div class="metric-sub" id="tempMM">Min -- &bull; Max --</div>
+    </div>
+    <div class="card">
+      <div class="metric-label">Humidity</div>
+      <div class="metric-val" style="color:var(--hum)" id="humVal">--</div>
+      <div class="metric-sub" id="humMM">Min -- &bull; Max --</div>
+    </div>
+    <div class="card">
+      <div class="metric-label">Heat Index &amp; Dew Point</div>
+      <div class="metric-val" style="font-size:1.45rem;margin-top:12px" id="hiVal">--</div>
+      <div class="metric-sub" id="dpVal">Dew Point: --</div>
+    </div>
+    <div class="card">
+      <div class="metric-label">Ambient Light &amp; Rain</div>
+      <div class="metric-val" style="font-size:1.4rem;color:var(--light);margin-top:10px" id="lightVal">--</div>
+      <div class="bar"><div id="lightBar" style="width:0%;background:var(--light)"></div></div>
+      <div class="metric-sub" style="margin-top:8px" id="rainVal">Rain Sensor: --</div>
+      <div class="bar"><div id="rainBar" style="width:0%;background:var(--rain)"></div></div>
+    </div>
+  </div>
+
+  <div class="charts">
+    <div class="card">
+      <div class="chart-title"><span>Temperature Trend</span><span id="tempTrendLbl" style="color:var(--temp)">--</span></div>
+      <svg class="spark" id="tempChart" viewBox="0 0 300 110" preserveAspectRatio="none"></svg>
+    </div>
+    <div class="card">
+      <div class="chart-title"><span>Humidity Trend</span><span id="humTrendLbl" style="color:var(--hum)">--</span></div>
+      <svg class="spark" id="humChart" viewBox="0 0 300 110" preserveAspectRatio="none"></svg>
+    </div>
+  </div>
+
+  <div class="card section">
+    <div style="font-weight:600;font-size:0.95rem">Alert Thresholds &amp; Tools</div>
+    <div class="cfg-grid">
+      <div><label class="fld" for="tThr">Temp Alert (&deg;C)</label><input type="number" id="tThr" step="0.5" value="35"></div>
+      <div><label class="fld" for="hThr">Humidity Alert (%)</label><input type="number" id="hThr" step="1" value="85"></div>
+      <div><label class="fld" for="rThr">Rain Alert (%)</label><input type="number" id="rThr" step="5" value="60"></div>
+    </div>
+    <div class="checks">
+      <label><input type="checkbox" id="invLdr" checked> Invert LDR (Wokwi polarity)</label>
+      <label><input type="checkbox" id="buzEn" checked> Enable buzzer alerts</label>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-accent" onclick="saveConfig()">Save Settings</button>
+      <button class="btn" onclick="resetMinMax()">Reset Min / Max</button>
+      <button class="btn" onclick="exportCsv()">Export CSV</button>
+    </div>
+  </div>
+
+  <div class="card section">
+    <div style="font-weight:600;font-size:0.9rem">Live REST API Payload (<code>GET /api/weather</code>)</div>
+    <div class="api-box" id="apiPreview">{}</div>
+  </div>
+
+  <footer>Codtech IT Solutions &bull; IoT Internship Task 2 &bull; ESP32 Weather Station</footer>
+</div>
+
+<script>
+const startMs = Date.now();
+let useF = false;
+const st = {
+  tempC: 27.5,
+  humidity: 62,
+  ldrRaw: 900,
+  rainRaw: 120,
+  minTempC: 27.5,
+  maxTempC: 27.5,
+  minHum: 62,
+  maxHum: 62,
+  tempAlertC: 35.0,
+  humAlertPct: 85.0,
+  rainAlertPct: 60,
+  ldrInvert: true,
+  buzzerEnabled: true,
+  alertMuted: false,
+  history: []
+};
+
+function uptimeSec() { return Math.floor((Date.now() - startMs) / 1000); }
+function fmtTemp(c) { return useF ? `${(c * 1.8 + 32).toFixed(1)} °F` : `${c.toFixed(1)} °C`; }
+
+function heatIndexC(tempC, rh) {
+  const tf = tempC * 1.8 + 32;
+  let hiF = 0.5 * (tf + 61 + ((tf - 68) * 1.2) + (rh * 0.094));
+  if (hiF >= 80) {
+    hiF = -42.379 + 2.04901523 * tf + 10.14333127 * rh
+      - 0.22475541 * tf * rh - 0.00683783 * tf * tf
+      - 0.05481717 * rh * rh + 0.00122874 * tf * tf * rh
+      + 0.00085282 * tf * rh * rh - 0.00000199 * tf * tf * rh * rh;
+  }
+  return (hiF - 32) / 1.8;
+}
+
+function dewPointC(tempC, rh) {
+  const safeRh = Math.max(1, Math.min(100, rh));
+  const a = 17.625, b = 243.04;
+  const alpha = Math.log(safeRh / 100) + (a * tempC) / (b + tempC);
+  return (b * alpha) / (a - alpha);
+}
+
+function classify(t, h, lightPct, rainPct) {
+  if (rainPct >= st.rainAlertPct) return "Heavy Rain";
+  if (rainPct >= 25) return "Light Rain";
+  if (t >= st.tempAlertC) return "Heat Alert";
+  if (t >= 30 && h >= 70) return "Hot & Humid";
+  if (t >= 30) return "Hot & Dry";
+  if (t <= 15) return "Cool";
+  if (lightPct < 25) return "Clear Night";
+  if (h >= st.humAlertPct) return "Very Humid";
+  return "Sunny & Comfortable";
+}
+
+function buildPayload() {
+  const effLight = st.ldrInvert ? (4095 - st.ldrRaw) : st.ldrRaw;
+  const lightPct = Math.max(0, Math.min(100, Math.round((effLight / 4095) * 100)));
+  const rainPct = Math.max(0, Math.min(100, Math.round((st.rainRaw / 4095) * 100)));
+  const hiC = heatIndexC(st.tempC, st.humidity);
+  const dpC = dewPointC(st.tempC, st.humidity);
+  const alertTemp = st.tempC >= st.tempAlertC;
+  const alertHum = st.humidity >= st.humAlertPct;
+  const alertRain = rainPct >= st.rainAlertPct;
+  const anyAlert = alertTemp || alertHum || alertRain;
+  if (!anyAlert) st.alertMuted = false;
+
+  return {
+    uptimeSec: uptimeSec(),
+    ip: "127.0.0.1 (simulated)",
+    rssi: -46,
+    sensorValid: true,
+    tempC: Number(st.tempC.toFixed(1)),
+    tempF: Number((st.tempC * 1.8 + 32).toFixed(1)),
+    humidity: Number(st.humidity.toFixed(1)),
+    heatIndexC: Number(hiC.toFixed(1)),
+    dewPointC: Number(dpC.toFixed(1)),
+    ldrRaw: st.ldrRaw,
+    lightPct,
+    rainRaw: st.rainRaw,
+    rainPct,
+    condition: classify(st.tempC, st.humidity, lightPct, rainPct),
+    minTempC: Number(st.minTempC.toFixed(1)),
+    maxTempC: Number(st.maxTempC.toFixed(1)),
+    minHum: Number(st.minHum.toFixed(1)),
+    maxHum: Number(st.maxHum.toFixed(1)),
+    alerts: { any: anyAlert, temp: alertTemp, humidity: alertHum, rain: alertRain, muted: st.alertMuted },
+    config: {
+      tempAlertC: st.tempAlertC,
+      humAlertPct: st.humAlertPct,
+      rainAlertPct: st.rainAlertPct,
+      ldrInvert: st.ldrInvert,
+      buzzerEnabled: st.buzzerEnabled
+    }
+  };
+}
+
+function pushSample() {
+  const p = buildPayload();
+  st.history.push({ t: p.uptimeSec, tempC: p.tempC, humidity: p.humidity, lightPct: p.lightPct, rainPct: p.rainPct });
+  if (st.history.length > 30) st.history.shift();
+}
+
+function drawSpark(id, values, color, minFloor, maxCeil) {
+  const svg = document.getElementById(id);
+  if (values.length < 2) {
+    svg.innerHTML = `<text x="150" y="58" text-anchor="middle" fill="#64748b" font-size="11">Collecting samples...</text>`;
+    return;
+  }
+  const lo = Math.min(minFloor, ...values);
+  const hi = Math.max(maxCeil, ...values);
+  const span = Math.max(1, hi - lo);
+  const pts = values.map((v, i) => {
+    const x = (i / (values.length - 1)) * 284 + 8;
+    const y = 98 - ((v - lo) / span) * 86;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(" ");
+  svg.innerHTML = `<polyline fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" points="${pts}"/>`;
+}
+
+function render() {
+  const d = buildPayload();
+  document.getElementById("simTLbl").textContent = fmtTemp(st.tempC);
+  document.getElementById("simHLbl").textContent = `${st.humidity}%`;
+  document.getElementById("simLLbl").textContent = String(st.ldrRaw);
+  document.getElementById("simRLbl").textContent = String(st.rainRaw);
+
+  document.getElementById("condLine").textContent = `Condition: ${d.condition} • IP ${d.ip} • Uptime ${d.uptimeSec}s`;
+  document.getElementById("tempVal").textContent = fmtTemp(d.tempC);
+  document.getElementById("tempMM").textContent = `Min ${fmtTemp(d.minTempC)} • Max ${fmtTemp(d.maxTempC)}`;
+  document.getElementById("humVal").textContent = `${d.humidity.toFixed(1)}%`;
+  document.getElementById("humMM").textContent = `Min ${d.minHum.toFixed(1)}% • Max ${d.maxHum.toFixed(1)}%`;
+  document.getElementById("hiVal").textContent = `HI ${fmtTemp(d.heatIndexC)}`;
+  document.getElementById("dpVal").textContent = `Dew Point: ${fmtTemp(d.dewPointC)}`;
+  document.getElementById("lightVal").textContent = `Light ${d.lightPct}%`;
+  document.getElementById("lightBar").style.width = `${d.lightPct}%`;
+  document.getElementById("rainVal").textContent = `Rain Sensor: ${d.rainPct}% (ADC ${d.rainRaw})`;
+  document.getElementById("rainBar").style.width = `${d.rainPct}%`;
+
+  const banner = document.getElementById("alertBanner");
+  const reasons = [];
+  if (d.alerts.temp) reasons.push(`High Temp (${fmtTemp(d.tempC)})`);
+  if (d.alerts.humidity) reasons.push(`High Humidity (${d.humidity.toFixed(0)}%)`);
+  if (d.alerts.rain) reasons.push(`Heavy Rain (${d.rainPct}%)`);
+  banner.classList.toggle("show", d.alerts.any);
+  document.getElementById("alertText").textContent = reasons.length ? `ALERT: ${reasons.join(" • ")}` : "";
+  document.getElementById("muteBtn").textContent = d.alerts.muted ? "Unmute Buzzer" : "Mute Buzzer";
+
+  const temps = st.history.map(s => useF ? s.tempC * 1.8 + 32 : s.tempC);
+  const hums = st.history.map(s => s.humidity);
+  drawSpark("tempChart", temps, "#fb923c", useF ? 50 : 10, useF ? 105 : 40);
+  drawSpark("humChart", hums, "#38bdf8", 0, 100);
+  document.getElementById("tempTrendLbl").textContent = `${st.history.length} pts`;
+  document.getElementById("humTrendLbl").textContent = `${st.history.length} pts`;
+  document.getElementById("apiPreview").textContent = JSON.stringify(d, null, 2);
+}
+
+function onSimInput() {
+  st.tempC = Number(document.getElementById("simT").value);
+  st.humidity = Number(document.getElementById("simH").value);
+  st.ldrRaw = Number(document.getElementById("simL").value);
+  st.rainRaw = Number(document.getElementById("simR").value);
+  st.minTempC = Math.min(st.minTempC, st.tempC);
+  st.maxTempC = Math.max(st.maxTempC, st.tempC);
+  st.minHum = Math.min(st.minHum, st.humidity);
+  st.maxHum = Math.max(st.maxHum, st.humidity);
+  pushSample();
+  render();
+}
+
+function applyPreset(t, h, l, r) {
+  document.getElementById("simT").value = t;
+  document.getElementById("simH").value = h;
+  document.getElementById("simL").value = l;
+  document.getElementById("simR").value = r;
+  onSimInput();
+}
+
+function toggleUnit() {
+  useF = !useF;
+  document.getElementById("unitBtn").textContent = useF ? "Switch to °C" : "Switch to °F";
+  render();
+}
+
+function toggleMute() {
+  st.alertMuted = !st.alertMuted;
+  render();
+}
+
+function saveConfig() {
+  st.tempAlertC = Number(document.getElementById("tThr").value) || 35;
+  st.humAlertPct = Number(document.getElementById("hThr").value) || 85;
+  st.rainAlertPct = Number(document.getElementById("rThr").value) || 60;
+  st.ldrInvert = document.getElementById("invLdr").checked;
+  st.buzzerEnabled = document.getElementById("buzEn").checked;
+  render();
+}
+
+function resetMinMax() {
+  st.minTempC = st.maxTempC = st.tempC;
+  st.minHum = st.maxHum = st.humidity;
+  render();
+}
+
+function exportCsv() {
+  const rows = ["uptime_sec,temp_c,humidity_pct,light_pct,rain_pct"];
+  st.history.forEach(s => rows.push(`${s.t},${s.tempC},${s.humidity},${s.lightPct},${s.rainPct}`));
+  const blob = new Blob([rows.join("\n") + "\n"], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "weather_history.csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// Seed initial trend points for instant visualization
+[26.2, 26.6, 27.0, 27.3, 27.5].forEach((t, idx) => {
+  st.history.push({ t: idx * 10, tempC: t, humidity: 58 + idx, lightPct: 78, rainPct: 3 });
+});
+render();
+setInterval(() => { pushSample(); render(); }, 4000);
+</script>
+</body>
+</html>

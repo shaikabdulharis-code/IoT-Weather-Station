@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "author": "Shaik Abdul Haris",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "board-ssd1306",
+      "id": "oled1",
+      "top": -155,
+      "left": -18,
+      "attrs": { "i2cAddress": "0x3c" }
+    },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht1",
+      "top": -115,
+      "left": 185,
+      "attrs": { "temperature": "27.5", "humidity": "62" }
+    },
+    {
+      "type": "wokwi-photoresistor-sensor",
+      "id": "ldr1",
+      "top": 35,
+      "left": 195,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "rain1",
+      "top": 145,
+      "left": 195,
+      "attrs": { "value": "120" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led1",
+      "top": -25,
+      "left": -145,
+      "attrs": { "color": "red", "label": "Alert" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r1",
+      "top": 40,
+      "left": -165,
+      "rotate": 90,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "bz1",
+      "top": 95,
+      "left": -155,
+      "attrs": { "volume": "0.2" }
+    }
+  ],
+  "connections": [
+    [ "oled1:VCC", "esp:3V3", "red", [ "v15", "h-60", "v135" ] ],
+    [ "oled1:GND", "esp:GND.1", "black", [ "v20", "h-70", "v180" ] ],
+    [ "oled1:SCL", "esp:22", "yellow", [ "v35", "h120", "v60" ] ],
+    [ "oled1:SDA", "esp:21", "blue", [ "v25", "h110", "v110" ] ],
+
+    [ "dht1:VCC", "esp:3V3", "red", [ "v10", "h-210", "v125" ] ],
+    [ "dht1:GND", "esp:GND.2", "black", [ "v25", "h-40", "v140" ] ],
+    [ "dht1:SDA", "esp:15", "orange", [ "v35", "h-75", "v135" ] ],
+
+    [ "ldr1:VCC", "esp:3V3", "red", [ "h-20", "v-60", "h-195" ] ],
+    [ "ldr1:GND", "esp:GND.2", "black", [ "h-30", "v75", "h-65" ] ],
+    [ "ldr1:AO", "esp:34", "green", [ "h-40", "v-10", "h-175" ] ],
+
+    [ "rain1:VCC", "esp:3V3", "red", [ "h-25", "v-185", "h-190" ] ],
+    [ "rain1:GND", "esp:GND.2", "black", [ "h-15", "v-40", "h-80" ] ],
+    [ "rain1:SIG", "esp:35", "purple", [ "h-50", "v-110", "h-165" ] ],
+
+    [ "esp:26", "r1:1", "orange", [ "h-30", "v-45" ] ],
+    [ "r1:2", "led1:A", "orange", [ "v-10" ] ],
+    [ "led1:C", "esp:GND.1", "black", [ "v150", "h95" ] ],
+
+    [ "esp:27", "bz1:2", "cyan", [ "h-40", "v35" ] ],
+    [ "bz1:1", "esp:GND.1", "black", [ "v35", "h100" ] ]
+  ],
+  "dependencies": {}
+}
